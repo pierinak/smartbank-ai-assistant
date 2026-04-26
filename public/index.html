@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SmartBank · Assistente Virtual</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Syne:wght@600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #060610;
+      --surface: #0f0f1c;
+      --border: #1a1a2e;
+      --accent: #4f6ef7;
+      --accent-glow: rgba(79,110,247,.2);
+      --green: #34d399;
+      --red: #f87171;
+      --text: #e2e2f0;
+      --muted: #52527a;
+      --mono: 'IBM Plex Mono', monospace;
+      --display: 'Syne', sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 13px;
+      height: 100dvh;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      overflow: hidden;
+    }
+
+    /* ── Header ── */
+    header {
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--surface);
+    }
+
+    .brand { display: flex; align-items: center; gap: 10px; }
+
+    .brand-icon {
+      width: 32px; height: 32px;
+      background: var(--accent);
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px;
+    }
+
+    .brand-name {
+      font-family: var(--display);
+      font-weight: 800;
+      font-size: 16px;
+      letter-spacing: -.3px;
+    }
+
+    .brand-name span { color: var(--accent); }
+
+    .brand-tag {
+      font-size: 10px;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 2px 8px;
+      border-radius: 20px;
+    }
+
+    #status-badge {
+      display: flex; align-items: center; gap: 7px;
+      font-size: 11px; color: var(--muted);
+    }
+
+    .dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: var(--muted); transition: background .3s;
+      flex-shrink: 0;
+    }
+    .dot.online  { background: var(--green); box-shadow: 0 0 5px var(--green); }
+    .dot.offline { background: var(--red); }
+
+    /* ── Main ── */
+    main {
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+    }
+
+    #chat-window {
+      flex: 1;
+      max-width: 720px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 28px 20px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* ── Welcome card ── */
+    .welcome {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 16px;
+      padding: 32px 20px 24px;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      background: var(--surface);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .welcome::before {
+      content: '';
+      position: absolute;
+      top: -40px; left: 50%;
+      transform: translateX(-50%);
+      width: 200px; height: 200px;
+      background: radial-gradient(circle, var(--accent-glow) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .welcome-avatar {
+      width: 56px; height: 56px;
+      background: linear-gradient(135deg, var(--accent), #7c6af7);
+      border-radius: 16px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 26px;
+      box-shadow: 0 0 20px var(--accent-glow);
+    }
+
+    .welcome h2 {
+      font-family: var(--display);
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .welcome p {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.7;
+      max-width: 380px;
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+      margin-top: 4px;
+    }
+
+    .chip {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 6px 14px;
+      font-size: 11px;
+      color: var(--text);
+      cursor: pointer;
+      transition: border-color .2s, color .2s;
+    }
+
+    .chip:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* ── Messages ── */
+    .msg { display: flex; flex-direction: column; gap: 3px; max-width: 78%; }
+    .msg.user  { align-self: flex-end; align-items: flex-end; }
+    .msg.agent { align-self: flex-start; }
+
+    .msg-role { font-size: 10px; color: var(--muted); }
+
+    .msg-bubble {
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-size: 12px;
+      line-height: 1.65;
+      white-space: pre-wrap;
+    }
+
+    .msg.user  .msg-bubble {
+      background: var(--accent);
+      color: #fff;
+      border-bottom-right-radius: 3px;
+    }
+
+    .msg.agent .msg-bubble {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-bottom-left-radius: 3px;
+    }
+
+    .typing .msg-bubble { color: var(--muted); font-style: italic; }
+
+    /* ── Input ── */
+    .input-wrap {
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      padding: 14px 20px;
+    }
+
+    .input-inner {
+      max-width: 720px;
+      margin: 0 auto;
+      display: flex;
+      gap: 10px;
+      align-items: flex-end;
+    }
+
+    .input-box {
+      flex: 1;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+      transition: border-color .2s;
+    }
+
+    .input-box:focus-within { border-color: var(--accent); }
+
+    textarea#msg-input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 12px;
+      outline: none;
+      resize: none;
+      min-height: 20px;
+      max-height: 100px;
+      line-height: 1.5;
+    }
+
+    #send-btn {
+      background: var(--accent);
+      border: none;
+      border-radius: 7px;
+      color: #fff;
+      cursor: pointer;
+      width: 34px; height: 34px;
+      flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 15px;
+      transition: opacity .15s, transform .1s;
+    }
+
+    #send-btn:hover   { opacity: .85; }
+    #send-btn:active  { transform: scale(.94); }
+    #send-btn:disabled { opacity: .3; cursor: not-allowed; }
+
+    .input-hint {
+      text-align: center;
+      font-size: 10px;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="brand-icon">🏦</div>
+    <div class="brand-name">Smart<span>Bank</span></div>
+    <div class="brand-tag">Assistente Virtual</div>
+  </div>
+  <div id="status-badge">
+    <div class="dot" id="status-dot"></div>
+    <span id="status-text">conectando...</span>
+  </div>
+</header>
+
+<main>
+  <div id="chat-window">
+    <div class="welcome" id="welcome-card">
+      <div class="welcome-avatar">🤖</div>
+      <h2>Olá! Sou o assistente do SmartBank</h2>
+      <p>Estou aqui para te ajudar com PIX, cartões, empréstimos e muito mais. Como posso te ajudar hoje?</p>
+      <div class="chips">
+        <div class="chip" onclick="quickSend('Como faço um PIX?')">💸 Como faço um PIX?</div>
+        <div class="chip" onclick="quickSend('Perdi meu cartão')">🔒 Perdi meu cartão</div>
+        <div class="chip" onclick="quickSend('Quero solicitar um empréstimo')">💰 Solicitar empréstimo</div>
+        <div class="chip" onclick="quickSend('Acho que fui vítima de fraude')">⚠️ Possível fraude</div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<div class="input-wrap">
+  <div class="input-inner">
+    <div class="input-box">
+      <textarea id="msg-input" placeholder="Digite sua mensagem..." rows="1"></textarea>
+    </div>
+    <button id="send-btn" title="Enviar">↑</button>
+  </div>
+  <p class="input-hint">Enter para enviar · Shift+Enter para nova linha · Não compartilhe senhas ou dados sensíveis</p>
+</div>
+
+<script>
+  const BASE = window.location.origin;
+  let history = [];
+
+  async function checkStatus() {
+    try {
+      const res  = await fetch(`${BASE}/api/status`);
+      const data = await res.json();
+      document.getElementById('status-dot').className   = 'dot online';
+      document.getElementById('status-text').textContent = `online · ${data.agent}`;
+    } catch {
+      document.getElementById('status-dot').className   = 'dot offline';
+      document.getElementById('status-text').textContent = 'offline';
+    }
+  }
+
+  function removeWelcome() {
+    const card = document.getElementById('welcome-card');
+    if (card) card.remove();
+  }
+
+  function appendMsg(role, content, temporary = false) {
+    const win = document.getElementById('chat-window');
+    const div = document.createElement('div');
+    div.className = `msg ${role}${temporary ? ' typing' : ''}`;
+    if (temporary) div.id = 'typing-indicator';
+
+    div.innerHTML = `
+      <span class="msg-role">${role === 'user' ? 'você' : 'SmartBank'}</span>
+      <div class="msg-bubble">${content}</div>`;
+
+    win.appendChild(div);
+    win.scrollTop = win.scrollHeight;
+  }
+
+  async function send(text) {
+    const input = document.getElementById('msg-input');
+    const btn   = document.getElementById('send-btn');
+    const msg   = text ?? input.value.trim();
+    if (!msg) return;
+
+    input.value = '';
+    input.style.height = 'auto';
+    btn.disabled = true;
+
+    removeWelcome();
+    history.push({ role: 'user', content: msg });
+    appendMsg('user', msg);
+    appendMsg('agent', 'digitando...', true);
+
+    try {
+      const res  = await fetch(`${BASE}/api/chat`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ messages: history }),
+      });
+
+      const data = await res.json();
+      document.getElementById('typing-indicator')?.remove();
+
+      if (res.ok) {
+        history.push({ role: 'assistant', content: data.reply });
+        appendMsg('agent', data.reply);
+      } else {
+        appendMsg('agent', `<span style="color:var(--red)">Erro: ${data.error}</span>`);
+      }
+    } catch {
+      document.getElementById('typing-indicator')?.remove();
+      appendMsg('agent', `<span style="color:var(--red)">Erro de conexão. Tente novamente.</span>`);
+    }
+
+    btn.disabled = false;
+    input.focus();
+  }
+
+  function quickSend(text) { send(text); }
+
+  const input = document.getElementById('msg-input');
+  input.addEventListener('input', () => {
+    input.style.height = 'auto';
+    input.style.height = Math.min(input.scrollHeight, 100) + 'px';
+  });
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); }
+  });
+
+  document.getElementById('send-btn').addEventListener('click', () => send());
+
+  checkStatus();
+</script>
+</body>
+</html>
